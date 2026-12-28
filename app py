@@ -1,0 +1,296 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# PAGE CONFIGURATION
+st.set_page_config(
+    page_title="EcoWaste Analytics",
+    page_icon="♻️",
+    layout="wide"
+)
+
+# PROJECT DATA
+data = {
+    "Waste Category": [
+        "Cardboard", "Glass", "Metal",
+        "Paper", "Plastic", "Trash"
+    ],
+    "Images": [403, 501, 410, 594, 482, 137],
+    "F1 Score": [0.88, 0.80, 0.76, 0.81, 0.83, 0.56]
+}
+
+df = pd.DataFrame(data)
+
+total_images = df["Images"].sum()
+
+# CUSTOM STYLING
+st.markdown("""
+<style>
+.main {
+    background-color: #f5f9f5;
+}
+h1 {
+    color: #168447;
+}
+h2, h3 {
+    color: #176b3a;
+}
+[data-testid="stMetric"] {
+    background-color: white;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #dceadd;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# HEADER
+st.title("♻️ EcoWaste Analytics")
+st.subheader("Smart Waste Data Intelligence")
+
+st.markdown("""
+An interactive data analysis and visualisation platform
+exploring waste classification datasets and AI model performance.
+""")
+
+st.success(
+    "3MTT DeepTech_Ready | Data Analysis & Visualisation"
+)
+
+# SIDEBAR
+st.sidebar.title("Dashboard Controls")
+
+selected_categories = st.sidebar.multiselect(
+    "Select waste categories",
+    df["Waste Category"].tolist(),
+    default=df["Waste Category"].tolist()
+)
+
+filtered_df = df[
+    df["Waste Category"].isin(selected_categories)
+]
+
+if filtered_df.empty:
+    st.warning("Please select at least one category.")
+    st.stop()
+
+# KEY PERFORMANCE INDICATORS
+st.header("📊 Dataset Overview")
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Total Dataset Images",
+    f"{total_images:,}"
+)
+
+col2.metric(
+    "Selected Images",
+    f"{filtered_df['Images'].sum():,}"
+)
+
+col3.metric(
+    "Waste Categories",
+    len(filtered_df)
+)
+
+col4.metric(
+    "Model Accuracy",
+    "80%"
+)
+
+st.info(
+    "These figures represent images in the classification dataset, "
+    "not actual waste production measurements."
+)
+
+# CHARTS
+st.header("Waste Category Analysis")
+
+chart1, chart2 = st.columns(2)
+
+with chart1:
+    fig_bar = px.bar(
+        filtered_df,
+        x="Waste Category",
+        y="Images",
+        color="Waste Category",
+        text="Images",
+        title="Waste Images by Category"
+    )
+
+    fig_bar.update_layout(
+        showlegend=False,
+        xaxis_title="Waste Category",
+        yaxis_title="Number of Images"
+    )
+
+    st.plotly_chart(
+        fig_bar,
+        use_container_width=True
+    )
+
+with chart2:
+    fig_pie = px.pie(
+        filtered_df,
+        names="Waste Category",
+        values="Images",
+        hole=0.4,
+        title="Dataset Distribution"
+    )
+
+    st.plotly_chart(
+        fig_pie,
+        use_container_width=True
+    )
+
+# DATA TABLE
+st.header("📋 Dataset Records")
+
+display_df = filtered_df.copy()
+
+display_df["Percentage"] = (
+    display_df["Images"] /
+    filtered_df["Images"].sum() * 100
+).round(2)
+
+st.dataframe(
+    display_df,
+    use_container_width=True,
+    hide_index=True
+)
+
+# CSV DOWNLOAD
+csv = filtered_df.to_csv(index=False).encode("utf-8")
+
+st.download_button(
+    label="📥 Download Dataset as CSV",
+    data=csv,
+    file_name="ecowaste_dataset.csv",
+    mime="text/csv"
+)
+
+# DATASET SPLIT
+st.header("Dataset Training Distribution")
+
+split_df = pd.DataFrame({
+    "Dataset": [
+        "Training",
+        "Validation",
+        "Testing"
+    ],
+    "Images": [1768, 379, 380]
+})
+
+fig_split = px.pie(
+    split_df,
+    names="Dataset",
+    values="Images",
+    hole=0.4,
+    title="Training, Validation and Testing"
+)
+
+st.plotly_chart(
+    fig_split,
+    use_container_width=True
+)
+
+# MACHINE LEARNING PERFORMANCE
+st.header("🤖 AI Model Performance")
+
+st.write(
+    "The following results represent the recorded "
+    "EcoSort model evaluation."
+)
+
+metric1, metric2, metric3 = st.columns(3)
+
+metric1.metric("Test Accuracy", "80%")
+metric2.metric("Test Images", "380")
+metric3.metric("ONNX Agreement", "100%")
+
+fig_f1 = px.bar(
+    filtered_df,
+    x="Waste Category",
+    y="F1 Score",
+    color="Waste Category",
+    text=filtered_df["F1 Score"].map(
+        lambda x: f"{x:.0%}"
+    ),
+    title="Model F1 Score by Waste Category",
+    range_y=[0, 1]
+)
+
+fig_f1.update_layout(
+    yaxis_tickformat=".0%"
+)
+
+st.plotly_chart(
+    fig_f1,
+    use_container_width=True
+)
+
+# INSIGHTS
+st.header("💡 Data Insights")
+
+largest = df.loc[
+    df["Images"].idxmax(),
+    "Waste Category"
+]
+
+smallest = df.loc[
+    df["Images"].idxmin(),
+    "Waste Category"
+]
+
+st.markdown(f"""
+- **Largest dataset category:** {largest}
+- **Smallest dataset category:** {smallest}
+- **Total images analysed:** {total_images:,}
+- **Overall model accuracy:** 80%.
+- **Area for improvement:** The Trash category has the
+  lowest recorded F1-score at 56%.
+""")
+
+st.warning(
+    "The relatively low Trash F1-score indicates an opportunity "
+    "for further model improvement."
+)
+
+# ABOUT
+st.header("🌍 About EcoWaste Analytics")
+
+st.markdown("""
+EcoWaste Analytics is a data visualisation companion
+to the EcoSort AI waste classification project.
+
+### Project Objectives
+1. Make waste classification data easier to understand.
+2. Visualise dataset distribution.
+3. Compare machine learning performance.
+4. Identify areas for model improvement.
+5. Promote data-driven environmental awareness.
+
+### Technology
+- Python
+- Streamlit
+- Pandas
+- Plotly
+
+### Future Development
+- Integration of verified waste collection records.
+- Geographic waste analysis.
+- Real-time classification analytics.
+- Recycling intelligence and reporting.
+
+**Developer:** Ebieme Bassey  
+**Organisation:** Ebiklean Global
+
+**Project:** 3MTT DeepTech_Ready Data Santa Challenge
+
+---
+""")
+
+st.caption(
+    "EcoWaste Analytics | Data Analysis & Visualisation | 2026"
+)
